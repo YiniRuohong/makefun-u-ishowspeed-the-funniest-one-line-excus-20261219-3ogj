@@ -1,37 +1,31 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+
 import { sentence } from "./sentence.ts";
 
-export const MIN_LENGTH = 1;
-export const MAX_LENGTH = 199;
-
-export type Check = { ok: boolean; reason: string; length: number };
-
-export function validate(text: string): Check {
+export function validate(text: string): { ok: boolean; reason: string; length: number } {
   const length = text.length;
   if (text.trim().length === 0) return { ok: false, reason: "empty", length };
   if (/\s$/.test(text)) return { ok: false, reason: "trailing whitespace", length };
-  if (length < MIN_LENGTH) return { ok: false, reason: "too short", length };
-  if (length > MAX_LENGTH) return { ok: false, reason: "too long", length };
+  if (length < 1 || length > 199) return { ok: false, reason: "length must be 1-199", length };
   return { ok: true, reason: "ok", length };
 }
 
 export function assertSentence(text: string): void {
   if (/\s$/.test(text)) throw new Error("sentence has trailing whitespace");
-  if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) {
-    throw new Error(`sentence must be ${MIN_LENGTH}-${MAX_LENGTH} characters, got ${text.length}`);
+  if (text.length < 1 || text.length > 199) {
+    throw new Error(`sentence must be 1-199 characters, got ${text.length}`);
   }
 }
 
-export async function main(): Promise<void> {
+export function run(): void {
   const output = resolve(process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt");
-  assertSentence(sentence);
   const check = validate(sentence);
   if (!check.ok) throw new Error(`invalid entry: ${check.reason}`);
-  await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, `${sentence}\n`, "utf8");
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(output, sentence + "\n", "utf8");
   console.log(`wrote ${output}`);
   console.log(`${check.length} characters`);
 }
 
-main();
+run();
